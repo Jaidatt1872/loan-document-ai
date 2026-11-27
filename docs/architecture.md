@@ -1,20 +1,48 @@
-# Architecture & Engineering Decisions
+# System Architecture & Security Design
 
-## System Overview
-The **AI-Powered Loan Document Processing & Verification System** is built as a modular full-stack platform separating API transport, domain services, AI/ML providers, and persistence.
+## High-Level Architecture
 
-## Core Design Principles
-1. **Provider Independence**: LLM calls go through an abstract `LLMProvider` interface (`GeminiProvider`, `OpenAICompatibleProvider`).
-2. **Deterministic Financial Analytics**: All monetary aggregations, averages, and variance checks are computed in Python/Pandas—never delegated to LLM arithmetic.
-3. **Human-in-the-Loop**: The verification engine flags discrepancies and produces preliminary verification reports; it never auto-rejects or auto-approves loans.
-4. **Applicant-Level Isolation**: Documents, extracted fields, validation results, and ChromaDB RAG chunks are strictly scoped by `applicant_id`.
-5. **Security & Data Minimization**: Passwords use Argon2, sensitive identifiers are masked (Aadhaar last-4 only, bank accounts masked) or encrypted at rest via Fernet, and all sensitive operations write to `audit_logs`.
+```mermaid
+flowchart LR
+    UI["React 18 + TypeScript Dashboard\n(Vite, Tailwind CSS, Recharts)"] -->|REST + JWT| API["FastAPI Backend (/api/v1)"]
 
-## Database Schema (16 Tables)
-Managed via SQLAlchemy 2.0 + Alembic migrations (`backend/alembic/versions/`):
-- Identity & Audit: `users`, `audit_logs`
-- Lending Core: `applicants`, `loan_applications`
-- Document Intelligence: `documents`, `document_pages`, `extracted_fields`, `bank_transactions`
-- Verification: `validation_rules`, `validation_results`
-- RAG & Chat: `rag_chunks`, `chat_sessions`, `chat_messages`
-- Observability & Evaluation: `processing_jobs`, `model_metrics`, `evaluation_runs`
+    subgraph Services["Modular Domain & AI Services"]
+        DOC["Document Ingestion\n(Magic-Byte + SHA-256 Dedup)"]
+        OCR["OCR & PDF Engine\n(PyMuPDF, pdfplumber, OpenCV,\nRapidOCR / Tesseract)"]
+        CLS["Hybrid Classifier\n(Rules + TF-IDF LogReg + LLM)"]
+        EXT["Structured Extractor\n(Pydantic + Evidence + Masking)"]
+        VAL["Cross-Doc Validation\n(Configurable Rules)"]
+        FIN["Financial Analyzer\n(Deterministic Pandas)"]
+        RAG["RAG Pipeline\n(Chunking, ChromaDB,\nPrompt-Injection Guard)"]
+        REP["PDF Report Builder\n(ReportLab)"]
+        EVAL["Ground-Truth Evaluation\n& Telemetry"]
+    end
+
+    subgraph LLM["Provider-Independent LLM Layer"]
+        GEM["Google Gemini\n(google-genai SDK)"]
+        OAI["OpenAI-Compatible\nAdapter"]
+    end
+
+    subgraph Data["Persistence Layer"]
+        PG[("PostgreSQL\n16 Normalized Tables")]
+        CH[("ChromaDB\nApplicant-Isolated Vectors")]
+        FS[("Applicant-Scoped\nFile Storage")]
+    end
+
+    API --> Services
+    EXT --> LLM
+    RAG --> LLM
+    DOC --> FS
+    RAG --> CH
+    Services --> PG
+```
+
+## Security & Privacy Controls
+1. **Authentication & RBAC**: Argon2 password hashing (`pwdlib[argon2]`), signed JWT access tokens with expiration, `admin` vs `loan_officer` role guards, and SlowAPI rate limiting on auth endpoints.
+2. **Data Minimization & Masking**: Full 12-digit Aadhaar numbers are automatically masked (`XXXX-XXXX-<last4>`) before database persistence; bank account numbers retain only the last 4 digits; Fernet encryption helpers protect sensitive fields at rest.
+3. **Applicant-Level Isolation**: Uploaded files live in applicant-scoped subdirectories with path-traversal protection; ChromaDB retrieval enforces `where={"applicant_id": applicant_id}` plus post-query verification.
+4. **Prompt-Injection Defense**: Retrieved document chunks are sanitized and wrapped inside `<untrusted_document_context>` tags with explicit system instructions treating document text strictly as untrusted data.
+5. **Auditability**: Auth events, applicant mutations, document uploads/processing/deletions, manual field edits, verification runs, RAG queries, report downloads, and evaluations are persisted to `audit_logs`.
+6. **Human-in-the-Loop**: No automated loan approvals or rejections are made; all outputs and PDF reports are explicitly labeled as preliminary verification assistance.
+
+> **Compliance Note**: Designed with auditability and Indian financial-sector data protection principles (e.g., DPDP Act data minimization and masking) in mind, using synthetic data in development. Do not claim formal regulatory compliance without an independent compliance review.
