@@ -4,9 +4,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import cv2
-import fitz  # PyMuPDF
 import numpy as np
 import pdfplumber
+import pymupdf as fitz
 
 from app.core.config import get_settings
 from app.services.ocr.preprocessor import preprocess_image_for_ocr
