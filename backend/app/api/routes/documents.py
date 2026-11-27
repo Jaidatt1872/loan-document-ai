@@ -26,6 +26,7 @@ from app.services.classification.classifier import HybridDocumentClassifier
 from app.services.document.storage import delete_stored_file, save_uploaded_file
 from app.services.extraction.extractor import DocumentExtractor
 from app.services.ocr.engine import OCREngine
+from app.services.rag.pipeline import index_document_for_rag
 
 router = APIRouter(tags=["Documents"])
 
@@ -252,6 +253,7 @@ def process_document(
         db.flush()
 
         extracted_fields = _extractor.extract_and_persist(db, doc, created_pages)
+        index_document_for_rag(db, doc, created_pages)
 
         duration_ms = round((time.perf_counter() - start) * 1000, 2)
         doc.processing_duration_ms = duration_ms
