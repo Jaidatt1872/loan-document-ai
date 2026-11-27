@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { DashboardLayout } from "./layouts/DashboardLayout";
+import { ApplicantsPage } from "./pages/ApplicantsPage";
+import { AssistantPage } from "./pages/AssistantPage";
+import { DashboardPage } from "./pages/DashboardPage";
+import { DocumentIntelligencePage } from "./pages/DocumentIntelligencePage";
 import { LoginPage } from "./pages/LoginPage";
+import { MonitoringPage } from "./pages/MonitoringPage";
+import { ReportsPage } from "./pages/ReportsPage";
+import { UploadPage } from "./pages/UploadPage";
+import { VerificationPage } from "./pages/VerificationPage";
 import type { User } from "./types/api";
 
 export function App() {
@@ -27,39 +36,19 @@ export function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-slate-50">
-        <header className="bg-[#0f2744] text-white px-6 py-4 flex items-center justify-between">
-          <div>
-            <h1 className="text-base font-semibold">LoanDoc AI Verification System</h1>
-            <p className="text-xs text-slate-300">
-              Signed in as {user.full_name} ({user.role})
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="rounded-md bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-medium"
-          >
-            Sign Out
-          </button>
-        </header>
-        <main className="max-w-6xl mx-auto p-6">
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <div className="bg-white rounded-xl border border-slate-200 p-6">
-                  <h2 className="text-lg font-semibold text-slate-900">Phase 1 Foundation Ready</h2>
-                  <p className="text-sm text-slate-600 mt-1">
-                    Authentication and Applicant APIs are active. Full dashboard modules will be connected incrementally.
-                  </p>
-                </div>
-              }
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
-      </div>
+      <DashboardLayout user={user} onLogout={handleLogout}>
+        <Routes>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/applicants" element={<ApplicantsPage />} />
+          <Route path="/upload" element={<UploadPage />} />
+          <Route path="/intelligence" element={<DocumentIntelligencePage />} />
+          <Route path="/verification" element={<VerificationPage />} />
+          <Route path="/assistant" element={<AssistantPage />} />
+          <Route path="/reports" element={<ReportsPage />} />
+          <Route path="/monitoring" element={<MonitoringPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </DashboardLayout>
     </BrowserRouter>
   );
 }
