@@ -1,0 +1,85 @@
+{
+  "dataset_name": "synthetic_indian_loan_docs_v1",
+  "applicant": {
+    "full_name": "Aarav Mehta",
+    "employer_name": "Acme FinTech Solutions Pvt Ltd",
+    "monthly_income": 110000.0
+  },
+  "documents": [
+    {
+      "path": "sample_documents/aarav_mehta/pan_card.png",
+      "expected_type": "pan_card",
+      "expected_text_contains": [
+        "AARAV MEHTA",
+        "ABCDE1234F"
+      ],
+      "expected_fields": {
+        "name": "Aarav Mehta",
+        "pan_number": "ABCDE1234F",
+        "date_of_birth": "1990-05-14"
+      }
+    },
+    {
+      "path": "sample_documents/aarav_mehta/aadhaar_card.png",
+      "expected_type": "aadhaar_card",
+      "expected_text_contains": [
+        "Aarav Mehta",
+        "9821"
+      ],
+      "expected_fields": {
+        "name": "Aarav Mehta",
+        "masked_aadhaar": "XXXX-XXXX-9821",
+        "date_of_birth": "1990-05-14"
+      }
+    },
+    {
+      "path": "sample_documents/aarav_mehta/salary_slip_oct_2026.pdf",
+      "expected_type": "salary_slip",
+      "expected_text_contains": [
+        "Aarav Mehta",
+        "110000.00",
+        "130000.00"
+      ],
+      "expected_fields": {
+        "employee_name": "Aarav Mehta",
+        "employer_name": "Acme FinTech Solutions Pvt Ltd",
+        "employee_id": "EMP-1042",
+        "gross_salary": "130000.00",
+        "net_salary": "110000.00",
+        "deductions": "20000.00"
+      }
+    },
+    {
+      "path": "sample_documents/aarav_mehta/bank_statement_q3_2026.pdf",
+      "expected_type": "bank_statement",
+      "expected_text_contains": [
+        "Aarav Mehta",
+        "National Metro Bank",
+        "460000.00"
+      ],
+      "expected_fields": {
+        "account_holder_name": "Aarav Mehta",
+        "bank_name": "National Metro Bank",
+        "account_number": "XXXXXXXX4521",
+        "closing_balance": "460000.00"
+      }
+    },
+    {
+      "path": "sample_documents/aarav_mehta/form16_fy2025_26.pdf",
+      "expected_type": "form_16",
+      "expected_text_contains": [
+        "Aarav Mehta",
+        "1560000.00",
+        "195000.00"
+      ],
+      "expected_fields": {
+        "taxpayer_name": "Aarav Mehta",
+        "financial_year": "2025-2026",
+        "employer_name": "Acme FinTech Solutions Pvt Ltd",
+        "gross_income": "1560000.00",
+        "taxable_income": "1310000.00",
+        "tax_deducted": "195000.00"
+      }
+    }
+  ]
+}
