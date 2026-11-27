@@ -266,12 +266,21 @@ class DocumentExtractor:
                     val = mask_account_number(val)
 
                 normalized = val
+                monetary_fields = {
+                    "basic_salary",
+                    "allowances",
+                    "deductions",
+                    "gross_salary",
+                    "net_salary",
+                    "closing_balance",
+                    "gross_income",
+                    "taxable_income",
+                    "tax_deducted",
+                    "total_tax_payable",
+                }
                 if "date" in field_name and val:
                     normalized = _normalize_date(val)
-                elif any(
-                    k in field_name
-                    for k in ("salary", "income", "balance", "deduction", "allowance", "tax")
-                ) and val:
+                elif field_name in monetary_fields and val:
                     normalized = str(_parse_decimal(val))
 
                 ef = ExtractedField(
