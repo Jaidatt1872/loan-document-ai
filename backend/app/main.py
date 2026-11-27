@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 
-from app.api.routes import applicants, auth, documents, rag, verification
+from app.api.routes import applicants, auth, documents, monitoring, rag, reports, verification
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.rate_limit import limiter
@@ -55,6 +55,8 @@ def create_app() -> FastAPI:
     api_v1.include_router(documents.router)
     api_v1.include_router(verification.router)
     api_v1.include_router(rag.router)
+    api_v1.include_router(reports.router)
+    api_v1.include_router(monitoring.router)
     app.include_router(api_v1)
 
     return app
