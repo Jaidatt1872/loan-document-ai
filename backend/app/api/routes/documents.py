@@ -24,12 +24,14 @@ from app.schemas.document import (
 )
 from app.services.classification.classifier import HybridDocumentClassifier
 from app.services.document.storage import delete_stored_file, save_uploaded_file
+from app.services.extraction.extractor import DocumentExtractor
 from app.services.ocr.engine import OCREngine
 
 router = APIRouter(tags=["Documents"])
 
 _ocr_engine = OCREngine()
 _classifier = HybridDocumentClassifier()
+_extractor = DocumentExtractor()
 
 
 @router.post(
@@ -222,18 +224,19 @@ def process_document(
 
         page_results = _ocr_engine.process_file(Path(doc.stored_path))
         full_text_parts: list[str] = []
+        created_pages: list[DocumentPage] = []
         for pr in page_results:
-            db.add(
-                DocumentPage(
-                    document_id=doc.id,
-                    page_number=pr.page_number,
-                    extraction_method=pr.extraction_method,
-                    raw_text=pr.raw_text,
-                    ocr_confidence=pr.ocr_confidence,
-                    bounding_boxes=pr.bounding_boxes,
-                    processing_duration_ms=pr.processing_duration_ms,
-                )
+            page_row = DocumentPage(
+                document_id=doc.id,
+                page_number=pr.page_number,
+                extraction_method=pr.extraction_method,
+                raw_text=pr.raw_text,
+                ocr_confidence=pr.ocr_confidence,
+                bounding_boxes=pr.bounding_boxes,
+                processing_duration_ms=pr.processing_duration_ms,
             )
+            db.add(page_row)
+            created_pages.append(page_row)
             if pr.raw_text:
                 full_text_parts.append(pr.raw_text)
 
@@ -246,6 +249,9 @@ def process_document(
         doc.requires_manual_review = cls_result.requires_manual_review
         doc.page_count = len(page_results)
         doc.error_message = None
+        db.flush()
+
+        extracted_fields = _extractor.extract_and_persist(db, doc, created_pages)
 
         duration_ms = round((time.perf_counter() - start) * 1000, 2)
         doc.processing_duration_ms = duration_ms
@@ -266,6 +272,7 @@ def process_document(
                 "detected_type": doc.detected_type,
                 "confidence": doc.classification_confidence,
                 "page_count": doc.page_count,
+                "extracted_fields_count": len(extracted_fields),
             },
         )
         db.commit()
@@ -280,7 +287,7 @@ def process_document(
                 reason=cls_result.reason,
                 requires_manual_review=cls_result.requires_manual_review,
             ),
-            extracted_fields_count=len(doc.extracted_fields),
+            extracted_fields_count=len(extracted_fields),
             processing_duration_ms=duration_ms,
         )
     except Exception as exc:
